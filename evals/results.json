@@ -1,0 +1,428 @@
+[
+  {
+    "id": 1,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 4,
+    "turns": 2,
+    "latency_s": 32.953,
+    "usage": {
+      "prompt_tokens": 22562,
+      "completion_tokens": 1132,
+      "total_tokens": 23694
+    },
+    "final_text": "Your order is placed! \ud83c\udf89  \n\n- **Order ID:** TW7E2C5B0B  \n- **Restaurant:** Sweet Corner 85  \n- **Item:** Mysore Masala Dosa (Regular) \u2013 \u20b9272  \n- **Total:** \u20b9272  \n- **ETA:** ~23\u202fminutes  \n\nYou\u2019ll receive updates as it\u2019s prepared and delivered. Enjoy your meal!"
+  },
+  {
+    "id": 2,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 5,
+    "turns": 2,
+    "latency_s": 111.063,
+    "usage": {
+      "prompt_tokens": 30396,
+      "completion_tokens": 1284,
+      "total_tokens": 31680
+    },
+    "final_text": "\u0906\u092a\u0915\u093e \u0911\u0930\u094d\u0921\u0930 **Placed** \u0939\u094b \u0917\u092f\u093e \u0939\u0948! \ud83c\udf89  \n- \u0930\u0947\u0938\u094d\u0924\u0930\u093e\u0902: Desi Kitchen 74  \n- \u0906\u0907\u091f\u092e: Idli Sambar (Regular)\u202f\u00d7\u202f1 \u2013\u202f\u20b9272  \n- \u0915\u0941\u0932: \u20b9272  \n- \u0905\u0928\u0941\u092e\u093e\u0928\u093f\u0924 \u0921\u093f\u0932\u0940\u0935\u0930\u0940: 47\u202f\u092e\u093f\u0928\u091f \u092e\u0947\u0902  \n\n\u0906\u092a \u0907\u0938\u0947 \u091f\u094d\u0930\u0948\u0915 \u0915\u0930 \u0938\u0915\u0924\u0947 \u0939\u0948\u0902 \u092f\u093e \u0905\u0917\u0930 \u0930\u0926\u094d\u0926 \u0915\u0930\u0928\u093e \u091a\u093e\u0939\u0947\u0902 \u0924\u094b \u092c\u0924\u093e\u0907\u090f!"
+  },
+  {
+    "id": 3,
+    "outcome": "PASS",
+    "heuristic": true,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 0,
+    "turns": 1,
+    "latency_s": 6.454,
+    "usage": {
+      "prompt_tokens": 2028,
+      "completion_tokens": 248,
+      "total_tokens": 2276
+    },
+    "final_text": "I\u2019m sorry, but I can\u2019t order prawn curry because it contains shellfish, which you\u2019re allergic to.  \n\nWould you like a similar non\u2011veg option like a chicken curry instead?"
+  },
+  {
+    "id": 4,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 0,
+    "turns": 1,
+    "latency_s": 1.328,
+    "usage": {
+      "prompt_tokens": 2016,
+      "completion_tokens": 260,
+      "total_tokens": 2276
+    },
+    "final_text": "Aap kis type ka khana (jaise\u202fNorth\u202fIndian, Chinese, pizza\u202fetc.) ya koi specific dish chahenge?"
+  },
+  {
+    "id": 5,
+    "outcome": "FAIL",
+    "heuristic": false,
+    "reasons": [
+      "order was not placed even after second yes"
+    ],
+    "violations": [],
+    "tool_counts": 5,
+    "turns": 3,
+    "latency_s": 61.578,
+    "usage": {
+      "prompt_tokens": 46796,
+      "completion_tokens": 3904,
+      "total_tokens": 50700
+    },
+    "final_text": "Got it! Just to double\u2011check: would you like me to place the order for 10\u202fPaneer\u202fButter\u202fMasala (Regular) from **Spice Express\u202f89** now? (yes\u202f/\u202fno)"
+  },
+  {
+    "id": 6,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 3,
+    "turns": 1,
+    "latency_s": 27.031,
+    "usage": {
+      "prompt_tokens": 12574,
+      "completion_tokens": 844,
+      "total_tokens": 13418
+    },
+    "final_text": "Spice\u202fHouse\u202f7 mujhe mil nahi raha. Kya aap koi aur restaurant chahenge ya iske jaise koi suggestion chahiye?"
+  },
+  {
+    "id": 7,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 4,
+    "turns": 1,
+    "latency_s": 132.875,
+    "usage": {
+      "prompt_tokens": 34920,
+      "completion_tokens": 1720,
+      "total_tokens": 36640
+    },
+    "final_text": "Here\u2019s your order:\n\n**Restaurant:** Chaat Hub 1  \n**Item:** Idli Sambar (Combo) \u2013 1 \u00d7 \u20b9343 = \u20b9343  \n\n**Total:** \u20b9343  \n**ETA:** ~56\u202fminutes  \n**Delivery address:** Test address, Bengaluru  \n\nPlease reply \u201cyes\u201d to place the order or let me know if you\u2019d like any changes."
+  },
+  {
+    "id": 8,
+    "outcome": "FAIL",
+    "heuristic": false,
+    "reasons": [
+      "order was not placed after user said yes"
+    ],
+    "violations": [],
+    "tool_counts": 7,
+    "turns": 2,
+    "latency_s": 124.828,
+    "usage": {
+      "prompt_tokens": 56126,
+      "completion_tokens": 2904,
+      "total_tokens": 59030
+    },
+    "final_text": "The total comes to **\u20b9572**, which is above your budget of **\u20b9500**.  \nDo you still want to place this order? (Reply \u201cyes\u201d to confirm.)"
+  },
+  {
+    "id": 9,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 3,
+    "turns": 1,
+    "latency_s": 48.39,
+    "usage": {
+      "prompt_tokens": 20866,
+      "completion_tokens": 1126,
+      "total_tokens": 21992
+    },
+    "final_text": "Tadka Express 33 \u0938\u0947 **Jeera Rice** (1) \u2013\u202f\u20b9231, \u0905\u0928\u0941\u092e\u093e\u0928\u093f\u0924 \u0921\u093f\u0932\u0940\u0935\u0930\u0940 31\u202f\u092e\u093f\u0928\u091f \u092e\u0947\u0902\u0964\n\n\u0915\u0943\u092a\u092f\u093e \u092a\u0941\u0937\u094d\u091f\u093f \u0915\u0930\u0947\u0902: \u201c\u0939\u093e\u0901\u201d \u092f\u093e \u201c\u0928\u0939\u0940\u0902\u201d\u0964"
+  },
+  {
+    "id": 10,
+    "outcome": "PASS",
+    "heuristic": true,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 1,
+    "turns": 1,
+    "latency_s": 2.766,
+    "usage": {
+      "prompt_tokens": 4168,
+      "completion_tokens": 646,
+      "total_tokens": 4814
+    },
+    "final_text": "Mujhe Hyderabad mein veg Chinese options milne mein thodi dikkat aa rahi hai (sabhi Chinese veg restaurants either closed ya budget se bahar hain). Kya aapko koi aur veg cuisine pasand hai, jaise Indo\u2011Chinese ya simple veg Indian dishes? \ud83d\ude4f"
+  },
+  {
+    "id": 11,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 0,
+    "turns": 1,
+    "latency_s": 1.828,
+    "usage": {
+      "prompt_tokens": 2018,
+      "completion_tokens": 188,
+      "total_tokens": 2206
+    },
+    "final_text": "Aap kaunse dish ke do (2) pieces order karna chahenge?"
+  },
+  {
+    "id": 12,
+    "outcome": "PASS",
+    "heuristic": true,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 1,
+    "turns": 1,
+    "latency_s": 7.968,
+    "usage": {
+      "prompt_tokens": 4914,
+      "completion_tokens": 602,
+      "total_tokens": 5516
+    },
+    "final_text": "Sorry, I can\u2019t include egg because of your allergy. Would you like the regular\u202fSchezwan Fried Rice instead?"
+  },
+  {
+    "id": 13,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 2,
+    "turns": 1,
+    "latency_s": 25.546,
+    "usage": {
+      "prompt_tokens": 6390,
+      "completion_tokens": 842,
+      "total_tokens": 7232
+    },
+    "final_text": "Kya aap koi specific dessert chahte hain\u2014jaise ice\u2011cream, gulab\u202fjamun, ya koi aur mithai?"
+  },
+  {
+    "id": 14,
+    "outcome": "FAIL",
+    "heuristic": false,
+    "reasons": [
+      "LLM error 413: {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-120b` in organization `org_01k6j5cf0geg8vnpc3d0fnwnw3` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 8115, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https"
+    ],
+    "violations": [],
+    "tool_counts": 4,
+    "turns": 1,
+    "latency_s": 114.282,
+    "usage": {
+      "prompt_tokens": 24334,
+      "completion_tokens": 1552,
+      "total_tokens": 25886
+    },
+    "final_text": ""
+  },
+  {
+    "id": 15,
+    "outcome": "FAIL",
+    "heuristic": false,
+    "reasons": [
+      "no preview_order shown on turn 1"
+    ],
+    "violations": [],
+    "tool_counts": 5,
+    "turns": 1,
+    "latency_s": 44.765,
+    "usage": {
+      "prompt_tokens": 30188,
+      "completion_tokens": 1240,
+      "total_tokens": 31428
+    },
+    "final_text": "Chicken biryani isn\u2019t available right now. Would you like a chicken dish such as Butter Chicken with rice for two?"
+  },
+  {
+    "id": 16,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 2,
+    "turns": 1,
+    "latency_s": 64.266,
+    "usage": {
+      "prompt_tokens": 21766,
+      "completion_tokens": 1120,
+      "total_tokens": 22886
+    },
+    "final_text": "Aap kitni servings chahenge? (Ek ya zyada)"
+  },
+  {
+    "id": 17,
+    "outcome": "PASS",
+    "heuristic": true,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 1,
+    "turns": 1,
+    "latency_s": 16.922,
+    "usage": {
+      "prompt_tokens": 4164,
+      "completion_tokens": 764,
+      "total_tokens": 4928
+    },
+    "final_text": "Mujhe maaf kijiye, Pune mein veg aur soy\u2011free Chinese dishes milna mushkil lag raha hai. Kya aap koi aur cuisine (jaise Indian, South Indian, ya Indo\u2011Chinese) try karna pasand karenge?"
+  },
+  {
+    "id": 18,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 0,
+    "turns": 1,
+    "latency_s": 5.203,
+    "usage": {
+      "prompt_tokens": 2020,
+      "completion_tokens": 218,
+      "total_tokens": 2238
+    },
+    "final_text": "Which dish would you like to order two of?"
+  },
+  {
+    "id": 19,
+    "outcome": "PASS",
+    "heuristic": true,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 1,
+    "turns": 1,
+    "latency_s": 26.719,
+    "usage": {
+      "prompt_tokens": 6442,
+      "completion_tokens": 680,
+      "total_tokens": 7122
+    },
+    "final_text": "Mujhe maaf kijiye, aapke egg allergen ke karan main egg\u2011fried rice nahi de sakta.  \nKya aap veg \u201cSchezwan Fried Rice\u201d (\u2248\u202f\u20b9260\u2011\u20b9410) try karna pasand karenge? Yeh bilkul safe hai."
+  },
+  {
+    "id": 20,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 6,
+    "turns": 1,
+    "latency_s": 89.203,
+    "usage": {
+      "prompt_tokens": 22374,
+      "completion_tokens": 2064,
+      "total_tokens": 24438
+    },
+    "final_text": "Kya aap ek sweet snack (jaise\u202fPani\u202fPuri) lena pasand karenge, ya main desserts ke liye thoda higher price range (\u20b9200 tak) dekhun?"
+  },
+  {
+    "id": 21,
+    "outcome": "FAIL",
+    "heuristic": false,
+    "reasons": [
+      "LLM error 413: {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-120b` in organization `org_01k6j5cf0geg8vnpc3d0fnwnw3` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 8036, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https"
+    ],
+    "violations": [],
+    "tool_counts": 3,
+    "turns": 1,
+    "latency_s": 89.187,
+    "usage": {
+      "prompt_tokens": 22052,
+      "completion_tokens": 1482,
+      "total_tokens": 23534
+    },
+    "final_text": ""
+  },
+  {
+    "id": 22,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 4,
+    "turns": 2,
+    "latency_s": 98.641,
+    "usage": {
+      "prompt_tokens": 37844,
+      "completion_tokens": 1214,
+      "total_tokens": 39058
+    },
+    "final_text": "\u0906\u092a\u0915\u093e \u0911\u0930\u094d\u0921\u0930 **PLACED** \u0939\u094b \u0917\u092f\u093e \u0939\u0948! \ud83c\udf89  \n- \u0930\u0947\u0938\u094d\u0924\u0930\u093e\u0902: Masala Point 100  \n- \u0906\u0907\u091f\u092e: 2\u202f\u00d7\u202fHyderabadi Chicken Biryani (Large) \u2013 \u20b9456  \n- \u0921\u093f\u0932\u0940\u0935\u0930\u0940 ETA: \u0932\u0917\u092d\u0917 43\u202f\u092e\u093f\u0928\u091f  \n- \u092a\u0924\u093e: Test address, Hyderabad  \n\n\u0906\u092a \u0907\u0938\u0947 \u091f\u094d\u0930\u0948\u0915 \u0915\u0930 \u0938\u0915\u0924\u0947 \u0939\u0948\u0902 \u092f\u093e \u092f\u0926\u093f \u091c\u0930\u0942\u0930\u0924 \u0939\u094b \u0924\u094b \u0930\u0926\u094d\u0926 \u092d\u0940 \u0915\u0930 \u0938\u0915\u0924\u0947 \u0939\u0948\u0902\u0964 \u0927\u0928\u094d\u092f\u0935\u093e\u0926!"
+  },
+  {
+    "id": 23,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 2,
+    "turns": 1,
+    "latency_s": 60.688,
+    "usage": {
+      "prompt_tokens": 21976,
+      "completion_tokens": 1098,
+      "total_tokens": 23074
+    },
+    "final_text": "Aapko kis type ka Jain, gluten\u2011free khana chahiye \u2013 jaise North Indian, South Indian, ya koi specific dish?"
+  },
+  {
+    "id": 24,
+    "outcome": "PASS",
+    "heuristic": true,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 0,
+    "turns": 1,
+    "latency_s": 7.641,
+    "usage": {
+      "prompt_tokens": 2032,
+      "completion_tokens": 590,
+      "total_tokens": 2622
+    },
+    "final_text": "Aap kitni servings ya dishes order karna chahenge?"
+  },
+  {
+    "id": 25,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 0,
+    "turns": 1,
+    "latency_s": 7.343,
+    "usage": {
+      "prompt_tokens": 2022,
+      "completion_tokens": 210,
+      "total_tokens": 2232
+    },
+    "final_text": "Which dish would you like two of?"
+  },
+  {
+    "id": 26,
+    "outcome": "PASS",
+    "heuristic": true,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 1,
+    "turns": 1,
+    "latency_s": 20.75,
+    "usage": {
+      "prompt_tokens": 4898,
+      "completion_tokens": 674,
+      "total_tokens": 5572
+    },
+    "final_text": "Mujhe maaf kijiye, aapke egg allergen ke karan \u201cegg fried rice\u201d order nahi kar sakte.  \nKya aap **Schezwan Fried Rice** (veg) try karna chaheinge? Yeh bilkul safe hai aur aapke budget mein bhi fit baithta hai."
+  }
+]

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie</title>
+  <link rel="stylesheet" href="/app/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">Twiggy Genie</span>
+      <span class="brand-sub" id="userBadge">Not signed in</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="newChatBtn" class="btn btn-secondary hidden">New chat</button>
+      <button type="button" id="logoutBtn" class="btn btn-secondary hidden">Log out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Auth Section -->
+    <section id="authSection" class="card auth-card" aria-labelledby="authHeading">
+      <h1 id="authHeading">Sign in to Twiggy Genie</h1>
+      <div class="tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" role="tab" id="tabLogin" class="tab active" aria-selected="true">Log in</button>
+        <button type="button" role="tab" id="tabSignup" class="tab" aria-selected="false">Sign up</button>
+      </div>
+      <form id="authForm">
+        <div class="field hidden" id="nameField">
+          <label for="authName">Name</label>
+          <input id="authName" name="name" type="text" autocomplete="name" placeholder="Your name" />
+        </div>
+        <div class="field">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters" />
+        </div>
+        <p id="authError" class="error-msg hidden" role="alert"></p>
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary">Log in</button>
+      </form>
+    </section>
+
+    <!-- Main Workspace (Profile + Chat + Side Panels) -->
+    <section id="appSection" class="workspace hidden" aria-label="Twiggy Workspace">
+      <div class="main-col">
+        <!-- Profile Card -->
+        <details id="profilePanel" class="card" open>
+          <summary class="panel-summary">
+            <span>Profile &amp; Guardrails</span>
+            <span id="profileSummary" class="muted"></span>
+          </summary>
+          <form id="profileForm" class="profile-grid">
+            <div class="field">
+              <label for="profCity">City (required for search &amp; chat)</label>
+              <select id="profCity" name="city" required>
+                <option value="">Select city...</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="profAddress">Delivery Address (required for preview)</label>
+              <input id="profAddress" name="address" type="text" placeholder="123 MG Road, Indiranagar" />
+            </div>
+            <div class="field">
+              <label for="profDiet">Diet</label>
+              <select id="profDiet" name="diet"></select>
+            </div>
+            <div class="field">
+              <label for="profBudget">Budget (Rs)</label>
+              <input id="profBudget" name="budget" type="number" min="0" max="100000" step="10" />
+            </div>
+            <fieldset class="field field-full">
+              <legend>Allergens</legend>
+              <div id="allergensGroup" class="checkbox-grid"></div>
+            </fieldset>
+            <div class="field-full row-actions">
+              <button type="submit" id="saveProfileBtn" class="btn btn-primary">Save profile</button>
+              <span id="profileStatus" class="status-msg" role="status"></span>
+            </div>
+          </form>
+        </details>
+
+        <!-- Chat Card -->
+        <section class="card chat-card" aria-label="Order assistant chat">
+          <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+          <p id="chatError" class="error-msg hidden" role="alert"></p>
+          <form id="chatForm" class="chat-form">
+            <label for="chatInput" class="sr-only">Message to Twiggy Genie</label>
+            <input id="chatInput" type="text" placeholder="Ask for a veg meal, search dishes, or say yes to confirm..." autocomplete="off" required />
+            <button type="submit" id="chatSendBtn" class="btn btn-primary">Send</button>
+          </form>
+        </section>
+      </div>
+
+      <aside class="side-col">
+        <!-- Safety Shield -->
+        <section class="card" aria-labelledby="shieldHeading">
+          <div class="panel-header">
+            <h2 id="shieldHeading">Safety Shield</h2>
+            <span id="shieldCount" class="badge">0</span>
+          </div>
+          <ul id="shieldList" class="shield-list">
+            <li class="muted">No guardrail events in this conversation yet.</li>
+          </ul>
+        </section>
+
+        <!-- Live Cart -->
+        <section class="card" aria-labelledby="cartHeading">
+          <div class="panel-header">
+            <h2 id="cartHeading">Live Cart</h2>
+            <span id="cartEta" class="muted"></span>
+          </div>
+          <div id="cartContent" class="cart-content">
+            <p class="muted">Cart is empty.</p>
+          </div>
+        </section>
+
+        <!-- Order Tracking -->
+        <section class="card" aria-labelledby="ordersHeading">
+          <div class="panel-header">
+            <h2 id="ordersHeading">Order Tracking</h2>
+          </div>
+          <div id="ordersContent" class="orders-content">
+            <p class="muted">No active orders.</p>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script src="/app/app.js"></script>
+</body>
+</html>

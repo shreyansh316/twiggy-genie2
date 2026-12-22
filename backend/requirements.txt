@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic-settings
+python-dotenv
+pyjwt
+bcrypt
+httpx
+pytest
+mcp[cli]<2
