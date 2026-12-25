@@ -19,6 +19,10 @@ import re
 
 logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO), force=True)
 Base.metadata.create_all(engine)
+# Seed an empty database on startup so a fresh Postgres, or a reset SQLite file on redeploy,
+# comes up already populated. Idempotent and non-destructive: a seeded DB is left untouched.
+from seed import ensure_seeded
+ensure_seeded()
 app = FastAPI(title="Twiggy Commerce API", lifespan=mcp_lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
@@ -89,8 +93,25 @@ def public(u: User) -> dict:
 
 
 @app.get("/health")
-def health():
-    return {"ok": True}
+def health(db: Session = Depends(get_db)):
+    """Liveness + a quick readiness snapshot: DB reachable, data seeded, LLM configured.
+    Used by the uptime pinger and handy for judges checking the service is healthy."""
+    try:
+        restaurants = db.query(func.count(Restaurant.id)).scalar() or 0
+        dishes = db.query(func.count(Dish.id)).scalar() or 0
+        db_ok = True
+    except Exception:
+        restaurants = dishes = 0
+        db_ok = False
+    return {
+        "ok": db_ok and restaurants > 0,
+        "db": db_ok,
+        "restaurants": restaurants,
+        "dishes": dishes,
+        "seeded": restaurants > 0 and dishes > 0,
+        "llm_configured": bool(settings.llm_api_key),
+        "model": settings.llm_model,
+    }
 
 
 @app.post("/api/auth/signup")

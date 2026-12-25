@@ -132,7 +132,7 @@ The web app never decides what's safe. It shows what the backend says, including
 
 ## Data
 
-The provided dataset (`data/twiggy_genie_v1/`) is loaded into the database by `backend/seed.py`:
+The provided dataset (`data/twiggy_genie_v1/`) is loaded by `backend/seed.py`, which also runs automatically on startup when the database is empty:
 
 | Table | Holds |
 |---|---|
@@ -150,13 +150,13 @@ The provided dataset (`data/twiggy_genie_v1/`) is loaded into the database by `b
 |---|---|---|
 | Web app | Vercel | Auto-deploys from `main` |
 | Backend + MCP | Render (free tier) | Auto-deploys from `main`; sleeps when idle |
-| Database | SQLite on Render | Reset on every backend deploy. Moving to a hosted Postgres (`DATABASE_URL`) would keep accounts across deploys. |
+| Database | Postgres (Neon) via `DATABASE_URL`; SQLite if unset | On startup the app creates tables and seeds the dataset if the DB is empty (idempotent, non-destructive), so a fresh Postgres or a reset SQLite file self-populates. With Postgres set, accounts and orders survive deploys. `postgres://`/`postgresql://` URLs are pinned to psycopg2 automatically. |
 | LLM | Groq free tier | 200k tokens per model per day; backup model kicks in automatically |
 
 ## Testing
 
 | Layer | What | Where |
 |---|---|---|
-| Unit and API | 65 pytest tests: guardrails, cart rules, orders and confirmations, MCP tools, agent guards (with a scripted fake model) | `backend/tests/` |
+| Unit and API | 67 pytest tests: guardrails, cart rules, orders and confirmations, MCP tools, agent guards (with a scripted fake model) | `backend/tests/` |
 | MCP | End-to-end check of all 8 tools over real HTTP, locally or against the live server | `evals/mcp_check.py` |
 | Agent | End-to-end chat evals over the provided intents, judged against server truth (cart, orders) rather than the model's own words | `evals/run_evals.py` |

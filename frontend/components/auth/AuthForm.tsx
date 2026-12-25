@@ -163,6 +163,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
               <Button type="submit" variant="primary" size="md" loading={loading} className="w-full">
                 {mode === "signup" ? "Create account" : "Log in"}
               </Button>
+              <p className="text-center text-xs text-muted">
+                First load can take up to a minute while our free server wakes — it&apos;s not stuck.
+              </p>
             </div>
             <p className="mt-6 text-sm text-muted">
               {mode === "signup" ? "Already have an account? " : "New to Genie? "}

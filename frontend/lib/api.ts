@@ -46,6 +46,37 @@ export const flash = {
   },
 };
 
+/**
+ * "Waking the server" signal. The backend runs on a free tier that sleeps after
+ * inactivity, so the first request can take up to a minute. When any request is
+ * slow we flip this on; a banner reads it so a cold start looks like "loading",
+ * not "broken".
+ */
+let slowCount = 0;
+const wakeListeners = new Set<(waking: boolean) => void>();
+export const wakeNotice = {
+  subscribe(fn: (waking: boolean) => void) {
+    wakeListeners.add(fn);
+    return () => {
+      wakeListeners.delete(fn);
+    };
+  },
+  _inc() {
+    slowCount += 1;
+    if (slowCount === 1) wakeListeners.forEach((fn) => fn(true));
+  },
+  _dec() {
+    slowCount = Math.max(0, slowCount - 1);
+    if (slowCount === 0) wakeListeners.forEach((fn) => fn(false));
+  },
+};
+
+/** Fire-and-forget ping so the server starts waking before the user acts. */
+export function warmUp() {
+  if (typeof window === "undefined") return;
+  fetch(`${API_URL}/health`, { cache: "no-store" }).catch(() => {});
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -77,6 +108,12 @@ export async function api<T>(
     if (t) headers.Authorization = `Bearer ${t}`;
   }
   let res: Response;
+  // If a request runs long, the free-tier server is probably waking: show the banner.
+  let markedSlow = false;
+  const slowTimer = setTimeout(() => {
+    markedSlow = true;
+    wakeNotice._inc();
+  }, 4000);
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
@@ -85,9 +122,13 @@ export async function api<T>(
       signal,
     });
   } catch (e) {
+    clearTimeout(slowTimer);
+    if (markedSlow) wakeNotice._dec();
     if ((e as Error).name === "AbortError") throw e;
     throw new ApiError(0, "network", "Can't reach Twiggy right now. Check your connection and try again.");
   }
+  clearTimeout(slowTimer);
+  if (markedSlow) wakeNotice._dec();
   if (res.status === 401 && auth) {
     handleUnauthorized();
     throw new ApiError(401, "unauthorized", "Please log in again");

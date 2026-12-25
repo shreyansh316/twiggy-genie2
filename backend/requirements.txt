@@ -8,3 +8,4 @@ bcrypt
 httpx
 pytest
 mcp[cli]<2
+psycopg2-binary

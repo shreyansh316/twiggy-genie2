@@ -39,10 +39,6 @@ export function CountUp({ to, className = "" }: { to: number; className?: string
   const [shown, setShown] = useState(0);
   // Timer-driven (not rAF) so it still finishes in throttled/background tabs.
   useEffect(() => {
-    if (reduced) {
-      const id = setTimeout(() => setShown(to), 0);
-      return () => clearTimeout(id);
-    }
     if (!inView) return;
     const start = Date.now();
     const id = setInterval(() => {
@@ -51,10 +47,10 @@ export function CountUp({ to, className = "" }: { to: number; className?: string
       if (p >= 1) clearInterval(id);
     }, 40);
     return () => clearInterval(id);
-  }, [inView, reduced, to]);
+  }, [inView, to]);
   return (
     <span ref={ref} className={`tnum ${className}`}>
-      {shown.toLocaleString("en-IN")}
+      {(reduced ? to : shown).toLocaleString("en-IN")}
     </span>
   );
 }

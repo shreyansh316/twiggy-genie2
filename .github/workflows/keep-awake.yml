@@ -1,0 +1,29 @@
+# Keeps the free-tier Render backend from sleeping by pinging /health every ~12 minutes.
+# Render's free web services idle after 15 minutes of no traffic and then cold-start
+# (up to ~1 minute) on the next request. A quick ping keeps the dyno warm so judges
+# never hit a cold link. GitHub's scheduler is best-effort and can lag a few minutes;
+# 12 minutes leaves slack under the 15-minute idle window.
+name: keep-awake
+
+on:
+  schedule:
+    - cron: "*/12 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the backend health endpoint
+        run: |
+          URL="${HEALTH_URL:-https://twiggly.onrender.com/health}"
+          echo "Pinging $URL"
+          code=$(curl -fsS -o /dev/null -w "%{http_code}" --max-time 90 --retry 2 --retry-delay 20 "$URL" || true)
+          echo "HTTP $code"
+          # A cold start can still be waking; don't fail the workflow over one slow ping.
+          if [ "$code" = "200" ]; then echo "awake"; else echo "not 200 yet (server may be waking)"; fi
+    env:
+      HEALTH_URL: ${{ vars.HEALTH_URL }}

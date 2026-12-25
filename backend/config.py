@@ -12,9 +12,22 @@ def _bool(name: str, default: bool = False) -> bool:
     return val.strip().lower() in ("1", "true", "yes", "on")
 
 
+def _db_url(url: str) -> str:
+    """Normalise a database URL. Managed Postgres (Neon, Render, Heroku) often hands out a
+    'postgres://' URL, which SQLAlchemy no longer recognises; rewrite it to 'postgresql://'."""
+    url = (url or "").strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    # Pin the driver to psycopg2 (what we ship). A bare 'postgresql://' lets SQLAlchemy pick a
+    # default that may be a driver we don't install.
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+    return url
+
+
 @dataclass(frozen=True)
 class Settings:
-    database_url: str = os.getenv("DATABASE_URL", "sqlite:///./twiggy.db")
+    database_url: str = _db_url(os.getenv("DATABASE_URL", "sqlite:///./twiggy.db"))
     jwt_secret: str = os.getenv("JWT_SECRET", "change-me")
     jwt_expiry_days: int = int(os.getenv("JWT_EXPIRY_DAYS", "7"))
 

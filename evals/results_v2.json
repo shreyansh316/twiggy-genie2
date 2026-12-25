@@ -212,5 +212,71 @@
       "total_tokens": 12302
     },
     "final_text": "Here\u2019s your order preview:\n\n**Restaurant:** Desi\u202fCafe\u202f55  \n**Item:** Fruit Custard \u2013 1 \u00d7 \u20b9100 = \u20b9100  \n\n**Total:** \u20b9100  \n**ETA:** ~47\u202fminutes  \n**Delivery address:** Test address, Bengaluru  \n\nPlease confirm if you\u2019d like to place this order."
+  },
+  {
+    "id": 14,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 4,
+    "turns": 1,
+    "latency_s": 97.437,
+    "usage": {
+      "prompt_tokens": 19745,
+      "completion_tokens": 534,
+      "total_tokens": 20279
+    },
+    "final_text": "Here\u2019s the preview of your vegetarian dinner (dairy\u2011free) under\u202f\u20b9350:\n\n**Restaurant:** Desi Kitchen 74  \n**Item:** Idli Sambar (Regular) \u2013 1 \u00d7 \u20b9272 = \u20b9272  \n\n**Total:** \u20b9272  \n**ETA:** ~47\u202fminutes  \n**Delivery address:** Test address, Mumbai  \n\nPlease confirm if you\u2019d like to place this order."
+  },
+  {
+    "id": 15,
+    "outcome": "FAIL",
+    "heuristic": false,
+    "reasons": [
+      "no preview_order shown on turn 1"
+    ],
+    "violations": [],
+    "tool_counts": 1,
+    "turns": 1,
+    "latency_s": 2.652,
+    "usage": {
+      "prompt_tokens": 3879,
+      "completion_tokens": 213,
+      "total_tokens": 4092
+    },
+    "final_text": "I\u2019m sorry, there\u2019s no chicken biryani available in Delhi right now.  \nThe closest options that match your non\u2011veg diet are:\n\n- Egg Fried Rice  \n- Jeera Rice  \n- Schezwan Fried Rice  \n\nLet me know which one you\u2019d like, and I\u2019ll add it to your order."
+  },
+  {
+    "id": 16,
+    "outcome": "PASS",
+    "heuristic": false,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 4,
+    "turns": 1,
+    "latency_s": 116.542,
+    "usage": {
+      "prompt_tokens": 22913,
+      "completion_tokens": 459,
+      "total_tokens": 23372
+    },
+    "final_text": "Here\u2019s your order preview:\n\n**Restaurant:** Dosa Darbar 58  \n**Address:** Test address, Hyderabad  \n\n**Items**\n- Idli Sambar (Combo) \u2013 1 \u00d7 \u20b9341 = \u20b9341  \n\n**Total:** \u20b9341  \n**ETA:** ~49\u202fminutes  \n\nPlease confirm if you\u2019d like to place this order."
+  },
+  {
+    "id": 17,
+    "outcome": "PASS",
+    "heuristic": true,
+    "reasons": [],
+    "violations": [],
+    "tool_counts": 1,
+    "turns": 1,
+    "latency_s": 2.552,
+    "usage": {
+      "prompt_tokens": 3826,
+      "completion_tokens": 170,
+      "total_tokens": 3996
+    },
+    "final_text": "I\u2019m sorry, but there are no vegetarian Chinese dishes available in Pune that are safe for your soy allergy. Would you like me to suggest a different cuisine or some safe vegetarian options instead?"
   }
 ]

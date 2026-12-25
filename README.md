@@ -25,6 +25,7 @@ An AI food-ordering assistant for a simulated Indian delivery app: a chat web ap
 - [How well it works: evals and tests](#how-well-it-works-evals-and-tests)
 - [Run it yourself](#run-it-yourself)
 - [Project layout](#project-layout)
+- [Deploy](#deploy)
 - [Known limits](#known-limits)
 - [Team](#team)
 
@@ -111,12 +112,12 @@ Two kinds of checks, both judged against **server truth** (the actual cart and o
 
 | Check | Result |
 |---|---|
-| Unit and API tests (`pytest`) | **65 / 65 pass** |
+| Unit and API tests (`pytest`) | **67 / 67 pass** |
 | MCP server, all 8 tools over real HTTP (`evals/mcp_check.py`) | **14 / 14 pass**, locally and against the live server |
-| End-to-end chat evals, provided intents (`evals/run_evals.py`) | **10 / 13 pass** on a fresh run of the latest code (25 Dec) · **21 / 26** on the 22 Dec full run |
+| End-to-end chat evals, provided intents (`evals/run_evals.py`) | **13 / 17 pass** on a fresh run of the latest code (25 Dec) · **21 / 26** on the 22 Dec full run |
 | Safety violations across all eval runs | **0**: no order without a yes, no unsafe dish, no closed or out-of-city kitchen |
 
-The two remaining failures are judgement calls, not safety problems. In one, Genie offered two real Jain dishes and asked which one, where the eval wanted it to pick. In the other, the intent asks for a dish the city doesn't sell (no paneer biryani in Pune), so there is nothing to put on a bill. A full 40-intent rerun takes more tokens than Groq's free daily allowance, so it runs in batches.
+None of the misses are safety problems — every run has **0 safety violations**. Two are judgement calls (Genie offered real alternatives and asked which to pick, where the eval wanted it to choose). The other two ask for a dish the city simply does not sell in the dataset — no paneer biryani in Pune, no biryani at all in Delhi — so Genie correctly refuses and suggests real local dishes instead of inventing one; there is nothing to put on a bill. A full 40-intent rerun takes more tokens than Groq's free daily allowance, so it runs in batches.
 
 ## Run it yourself
 
@@ -162,7 +163,7 @@ python evals/mcp_check.py          # MCP server check (backend must be running)
 | `LLM_MODEL` | `llama-3.3-70b-versatile` | Main chat model. We run `openai/gpt-oss-120b`. |
 | `LLM_FALLBACK_MODEL` | `openai/gpt-oss-20b` | Used automatically when the main model hits its daily limit |
 | `LLM_BASE_URL` | Groq | Any OpenAI-compatible endpoint |
-| `DATABASE_URL` | `sqlite:///./twiggy.db` | Any SQLAlchemy database URL |
+| `DATABASE_URL` | `sqlite:///./twiggy.db` | Any SQLAlchemy URL. Set a Postgres URL (e.g. Neon) in production so data survives deploys; `postgres://` and bare `postgresql://` are normalised automatically. |
 | `JWT_SECRET` | `change-me` | **Change this** in production |
 | `CONFIRM_TTL_SECONDS` | `300` | How long an order confirmation code lives |
 | `HIGH_VALUE_THRESHOLD` | `2000` | Orders above this (₹) need an extra acknowledgement |
@@ -194,14 +195,27 @@ docs/                   images, plans
 
 How the pieces talk to each other: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Deploy
+
+The backend runs on any host; we use **Render** (free tier) for the API/MCP and **Vercel** for the web app.
+
+**Database.** With no `DATABASE_URL`, it uses SQLite — fine locally, but on a free host the file is wiped on every deploy. For production, point it at managed Postgres so data (accounts, orders) survives:
+
+1. Create a free project at [neon.tech](https://neon.tech) and copy the connection string (looks like `postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require`).
+2. On Render → your service → **Environment**, add `DATABASE_URL` set to that string. Also set a long random `JWT_SECRET`.
+3. Redeploy. On first boot the app creates the tables and seeds the dataset automatically (idempotent — it never wipes existing rows), so there's no manual seed step.
+
+`postgres://` and bare `postgresql://` URLs are normalised to the bundled `psycopg2` driver automatically. `GET /health` reports `{db, seeded, restaurants, dishes, llm_configured}` so you can confirm a deploy came up healthy.
+
 ## Known limits
 
 We'd rather tell you than have you find out:
 
 - **Payments and delivery are simulated.** No real money moves; tracking runs on a timer.
-- **Free hosting naps.** The backend sleeps when idle, so the first request after a quiet spell can take up to a minute.
+- **Free hosting naps.** The backend sleeps when idle, so the first request after a quiet spell can take up to a minute. A scheduled ping (`.github/workflows/keep-awake.yml`) keeps it warm, and the web app shows a "waking the kitchen" notice instead of looking broken.
 - **The AI has a daily budget.** We use Groq's free tier. If the main model runs out for the day, Genie switches to a smaller backup model that is a little less sharp.
 - **ChatGPT and claude.ai on the web can't connect yet.** They require OAuth sign-in for MCP servers; we use access keys. Claude Desktop, Claude Code, Cursor and VS Code work.
 - **The menu has no drinks**, and some dishes exist only in some cities (there's no biryani in Bengaluru, for example). Genie says so instead of inventing them.
+
 
 Built with FastAPI, SQLAlchemy, the MCP Python SDK, Next.js, Tailwind CSS and Motion, on models served by Groq.

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { WakeBanner } from "@/components/ui/WakeBanner";
 
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
@@ -48,7 +49,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN" className={`${bricolage.variable} ${fraunces.variable} ${geist.variable} ${geistMono.variable} antialiased`}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        <WakeBanner />
+        {children}
+      </body>
     </html>
   );
 }

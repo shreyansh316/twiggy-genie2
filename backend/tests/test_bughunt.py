@@ -110,3 +110,17 @@ def test_latitude_without_longitude_is_rejected():
     h = auth()
     assert client.put("/api/me", headers=h, json={"lat": 12.9}).status_code == 422
     assert client.put("/api/me", headers=h, json={"lat": 12.9, "lng": 77.6}).status_code == 200
+
+
+def test_database_url_is_normalised_for_postgres():
+    from config import _db_url
+    assert _db_url("postgres://u:p@h/db?sslmode=require") == "postgresql+psycopg2://u:p@h/db?sslmode=require"
+    assert _db_url("postgresql://u:p@h/db") == "postgresql+psycopg2://u:p@h/db"
+    assert _db_url("postgresql+psycopg2://u:p@h/db") == "postgresql+psycopg2://u:p@h/db"
+    assert _db_url("sqlite:///./twiggy.db") == "sqlite:///./twiggy.db"
+
+
+def test_seed_is_idempotent():
+    from seed import seed
+    # Already seeded by the test DB, so a second run must be a no-op (returns False), never a wipe or dup.
+    assert seed(verbose=False) is False

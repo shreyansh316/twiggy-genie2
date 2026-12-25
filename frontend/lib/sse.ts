@@ -1,4 +1,4 @@
-import { API_URL, handleUnauthorized, tokenStore } from "./api";
+import { API_URL, handleUnauthorized, tokenStore, wakeNotice } from "./api";
 
 export interface SSEEvent {
   event: string;
@@ -24,12 +24,24 @@ export async function streamChat(
   const payload: Record<string, unknown> = { message: body.message };
   if (body.conversation_id) payload.conversation_id = body.conversation_id;
 
-  const res = await fetch(`${API_URL}/api/chat`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-    signal,
-  });
+  // Flag a slow first byte as "waking the server" so a cold start reads as loading.
+  let markedSlow = false;
+  const slowTimer = setTimeout(() => {
+    markedSlow = true;
+    wakeNotice._inc();
+  }, 4000);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/chat`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal,
+    });
+  } finally {
+    clearTimeout(slowTimer);
+    if (markedSlow) wakeNotice._dec();
+  }
 
   if (res.status === 401) {
     handleUnauthorized();
