@@ -188,7 +188,9 @@ def search_restaurants(db: Session, user: User, city=None, cuisine=None, veg_onl
         raise ApiError("no_location", "Tell me a city or set one in the profile.")
     qry = db.query(Restaurant).filter(func.lower(Restaurant.city) == city.lower())
     if cuisine:
-        qry = qry.filter(Restaurant.cuisine.ilike(f"%{cuisine.strip()}%"))
+        # Escape LIKE wildcards so a stray % or _ in the input can't widen the match.
+        pat = cuisine.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        qry = qry.filter(Restaurant.cuisine.ilike(f"%{pat}%", escape="\\"))
     if min_rating is not None:
         qry = qry.filter(Restaurant.rating >= min_rating)
     if not include_closed:

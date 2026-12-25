@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import json
 import re
 import uuid
@@ -12,6 +13,8 @@ from config import settings
 from sqlalchemy import func
 from db import SessionLocal
 from models import Conversation, User
+
+_log = logging.getLogger("twiggy")
 
 MAX_STEPS = settings.max_steps
 MAX_STORED = settings.max_stored
@@ -423,7 +426,7 @@ async def llm_stream(messages: list, tools: list) -> AsyncIterator[tuple[str, An
                     # Daily token cap: waiting won't help today, so move to the backup model at once.
                     fb = settings.llm_fallback_model
                     if "per day" in detail and fb and body["model"] != fb:
-                        print(f"Daily token cap hit on {body['model']}; switching to {fb}")
+                        _log.warning("Daily token cap hit on %s; switching to %s", body["model"], fb)
                         body["model"] = fb
                         if "gpt-oss" not in fb:
                             body.pop("reasoning_effort", None)
@@ -451,10 +454,7 @@ async def llm_stream(messages: list, tools: list) -> AsyncIterator[tuple[str, An
                             )
 
                         wait_seconds = min(wait_seconds + 1, settings.llm_max_wait_seconds)
-                        print(
-                            f"Groq rate limit reached. "
-                            f"Retrying in {wait_seconds:.1f} seconds..."
-                        )
+                        _log.info("Groq rate limit reached; retrying in %.1fs", wait_seconds)
                         await asyncio.sleep(wait_seconds)
                         continue
 

@@ -124,3 +124,19 @@ def test_seed_is_idempotent():
     from seed import seed
     # Already seeded by the test DB, so a second run must be a no-op (returns False), never a wipe or dup.
     assert seed(verbose=False) is False
+
+
+def test_cuisine_filter_escapes_like_wildcards():
+    h = auth(diet="nonveg", city="Bengaluru")
+    real = client.get("/api/restaurants", headers=h, params={"city": "Bengaluru", "cuisine": "Chinese"}).json()["results"]
+    assert real, "a real cuisine should match"
+    # A bare % must not act as a wildcard that matches every cuisine.
+    wild = client.get("/api/restaurants", headers=h, params={"city": "Bengaluru", "cuisine": "%"}).json()["results"]
+    assert wild == []
+
+
+def test_order_confirmation_id_cannot_be_injected():
+    h = auth(diet="nonveg", city="Mumbai", budget=5000)
+    for bad in ["", "' OR 1=1 --", "cnf_nope", "../../x"]:
+        r = client.post("/api/orders", headers=h, json={"confirmation_id": bad})
+        assert r.status_code in (400, 422), f"{bad!r} -> {r.status_code}"

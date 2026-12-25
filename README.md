@@ -19,6 +19,7 @@ An AI food-ordering assistant for a simulated Indian delivery app: a chat web ap
 ## Contents
 
 - [What it does](#what-it-does)
+- [Feature status](#feature-status)
 - [See it work](#see-it-work)
 - [Safety: what Genie will never do](#safety-what-genie-will-never-do)
 - [Order from your own AI (MCP)](#order-from-your-own-ai-mcp)
@@ -27,6 +28,7 @@ An AI food-ordering assistant for a simulated Indian delivery app: a chat web ap
 - [Project layout](#project-layout)
 - [Deploy](#deploy)
 - [Known limits](#known-limits)
+- [AI usage log](#ai-usage-log)
 - [Team](#team)
 
 ---
@@ -51,6 +53,22 @@ Genie then does what you'd do by hand in a delivery app, in a few seconds:
 You can watch it work: every search and menu it reads streams into a live log while it thinks.
 
 **The data:** 120 restaurants and 3,000 dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune, with prices, spice levels, allergens and prep times.
+
+## Feature status
+
+Everything below is built, deployed and tested. (The dataset brief calls the eval script **M6**; these are the components that make up the build.)
+
+| Area | Status | Where |
+|---|---|---|
+| Commerce API — search, menu, cart, ETA (prep + travel) | ✅ Done | `backend/commerce.py`, `api.py` |
+| Guardrails — diet, allergens (with Indian-name synonyms), injection stripping, "why blocked" reasons | ✅ Done | `backend/commerce.py` |
+| Orders — preview → one-time confirmation → place, delivery simulator, cancel | ✅ Done | `backend/orders.py` |
+| MCP server — 8 tools at `/mcp`, Bearer auth, READ/WRITE/DANGER annotations | ✅ Done | `backend/mcp_server.py` |
+| Genie agent — streaming, same 8 tools, two-step yes-gate, budget sense | ✅ Done | `backend/agent.py` |
+| Web app — chat, live tool trace, cart panel, safety shield, preview/tracking cards | ✅ Done | `frontend/` |
+| Evals + tests — provided intents end-to-end, 67 unit/API tests, live MCP check | ✅ Done | `evals/`, `backend/tests/` |
+| Deployment — Vercel + Render, auto-seed on boot, keep-awake ping | ✅ Done | `.github/workflows/`, Render/Vercel |
+| Postgres persistence — code ready; set `DATABASE_URL` (e.g. Neon) | ☑️ Optional | see [Deploy](#deploy) |
 
 ## See it work
 
@@ -149,10 +167,23 @@ Open <http://localhost:3000>. It talks to `http://localhost:8000` by default; se
 **3. Tests and evals** (from the repo root, with the backend's virtual environment active)
 
 ```bash
-python -m pytest backend -q        # 50 unit and API tests
+python -m pytest backend -q        # 67 unit and API tests
 python evals/run_evals.py          # end-to-end chat evals (backend must be running)
 python evals/mcp_check.py          # MCP server check (backend must be running)
 ```
+
+**Test access / getting a token**
+
+There are no fixed demo logins — sign up on the web app with any email and a 6+ character password (accounts are local to the running backend). For automated testing, the evals and the MCP server, the backend exposes a no-auth endpoint that mints a token for a throwaway user with the profile you choose:
+
+```bash
+curl -X POST http://localhost:8000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# -> {"token":"<JWT>"}   use it as:   Authorization: Bearer <JWT>
+```
+
+It's also live at `https://twiggly.onrender.com/api/eval/token`. `evals/run_evals.py`, `evals/mcp_check.py` and the MCP setup all get their Bearer token this way.
 
 <details>
 <summary><b>Environment variables</b></summary>
@@ -217,5 +248,10 @@ We'd rather tell you than have you find out:
 - **ChatGPT and claude.ai on the web can't connect yet.** They require OAuth sign-in for MCP servers; we use access keys. Claude Desktop, Claude Code, Cursor and VS Code work.
 - **The menu has no drinks**, and some dishes exist only in some cities (there's no biryani in Bengaluru, for example). Genie says so instead of inventing them.
 
+## AI usage log
+
+**In the product (at runtime).** Genie *is* an LLM agent. It runs on Groq's OpenAI-compatible API — `openai/gpt-oss-120b`, falling back to `openai/gpt-oss-20b` when the main model hits its daily free-tier limit. The model's only power is to call the 8 commerce tools; it cannot touch the database directly. Every safety rule — diet, allergens, one-time confirmation, budget, closed restaurants, prompt-injection stripping — is enforced in Python, so a confused or manipulated model still can't place an unsafe or unconfirmed order.
+
+**Building it (dev tools).** We used AI coding assistants (Claude) to help scaffold components, write and expand the test suite, hunt edge-case bugs (and fix them generally, not one by one), and draft documentation. The web app's visual design went through a two-agent designer/builder loop that we coordinated and reviewed by hand. Every change was read, run and tested by us before it was committed — the AI sped the work up; it didn't ship anything unreviewed.
 
 Built with FastAPI, SQLAlchemy, the MCP Python SDK, Next.js, Tailwind CSS and Motion, on models served by Groq.
