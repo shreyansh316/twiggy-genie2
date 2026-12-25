@@ -74,6 +74,9 @@ def place_order(db: Session, user: User, confirmation_id: str, acknowledge: bool
         raise c.ApiError("cart_changed", "The cart changed after the preview. Call preview_order again.", 409)
     if cart["issues"]:
         raise c.ApiError("cart_invalid", "; ".join(cart["issues"]), 409)
+    if (snap.get("address") or "") != (user.address or ""):
+        raise c.ApiError("address_changed", f"The delivery address changed after the preview (now: {user.address}). "
+                                            "Call preview_order again and show the new address.", 409)
     if (conf.total > c.HIGH_VALUE or conf.total > user.budget) and not acknowledge:
         raise c.ApiError("acknowledgement_required",
                          f"This order is above Rs {c.HIGH_VALUE} or above the user's budget. Ask the user to confirm "

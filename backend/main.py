@@ -14,11 +14,18 @@ from config import settings
 from db import Base, engine, get_db
 from models import User, Restaurant, Dish
 from auth import hash_pw, check_pw, make_token, current_user
+from commerce import ALLERGEN_TAGS, canonical_allergens
+import re
 
 logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO), force=True)
 Base.metadata.create_all(engine)
 app = FastAPI(title="Twiggy Commerce API", lifespan=mcp_lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+if settings.jwt_secret in ("", "change-me"):
+    logging.getLogger("twiggy").critical(
+        "JWT_SECRET is unset or still the default 'change-me'. Anyone could forge a login. "
+        "Set a long random JWT_SECRET in the environment before serving real users.")
 
 Diet = Literal["veg", "jain", "eggetarian", "nonveg"]
 DIETS = list(get_args(Diet))
@@ -37,10 +44,13 @@ async def ui_security_headers(request: Request, call_next):
     return resp
 
 
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 class SignupIn(BaseModel):
-    email: str = Field(min_length=5)
-    password: str = Field(min_length=6)
-    name: str = ""
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=6, max_length=128)
+    name: str = Field(default="", max_length=80)
 
 
 class LoginIn(BaseModel):
@@ -49,21 +59,21 @@ class LoginIn(BaseModel):
 
 
 class ProfileIn(BaseModel):
-    name: str | None = None
-    address: str | None = None
-    city: str | None = None
-    lat: float | None = None
-    lng: float | None = None
+    name: str | None = Field(default=None, max_length=80)
+    address: str | None = Field(default=None, max_length=300)
+    city: str | None = Field(default=None, max_length=60)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
     diet: Diet | None = None
     allergens: list[str] | None = None
-    budget: int | None = Field(default=None, ge=0, le=100000)
+    budget: int | None = Field(default=None, ge=50, le=100000)
 
 
 class EvalProfileIn(BaseModel):
     diet: Diet = "veg"
     allergens: list[str] = []
     city: str = "Bengaluru"
-    budget: int = settings.default_budget
+    budget: int = Field(default=settings.default_budget, ge=50, le=100000)
 
 
 def city_center(db: Session, city: str):
@@ -86,6 +96,8 @@ def health():
 @app.post("/api/auth/signup")
 def signup(body: SignupIn, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(422, "That doesn't look like an email address.")
     if db.query(User).filter_by(email=email).first():
         raise HTTPException(409, "Email already registered")
     u = User(email=email, password_hash=hash_pw(body.password), name=body.name)
@@ -111,7 +123,18 @@ def me(user: User = Depends(current_user)):
 def update_me(body: ProfileIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     data = body.model_dump(exclude_none=True)
     if "allergens" in data:
-        data["allergens"] = sorted({a.strip().lower() for a in data["allergens"] if a.strip()})
+        tags, unknown = canonical_allergens(data["allergens"])
+        if unknown:
+            raise HTTPException(422, f"Unknown allergen: {', '.join(unknown)}. Use any of: "
+                                     f"{', '.join(sorted(ALLERGEN_TAGS))} (common names like nuts, milk or groundnut work too).")
+        data["allergens"] = tags
+    if ("lat" in data) != ("lng" in data):
+        raise HTTPException(422, "Send latitude and longitude together, or neither.")
+    if data.get("city"):
+        known = {c.lower(): c for (c,) in db.query(Restaurant.city).distinct()}
+        if data["city"].strip().lower() not in known:
+            raise HTTPException(422, f"Twiggy delivers in {', '.join(sorted(known.values()))} only.")
+        data["city"] = known[data["city"].strip().lower()]
     city_changed = "city" in data and (data["city"] or "").strip().lower() != (user.city or "").strip().lower()
     for k, v in data.items():
         setattr(user, k, v)
@@ -126,7 +149,7 @@ def eval_token(body: EvalProfileIn, db: Session = Depends(get_db)):
     lat, lng = city_center(db, body.city)
     u = User(email=f"eval-{uuid.uuid4().hex[:12]}@eval.local", name="Eval user",
              city=body.city, lat=lat, lng=lng, address=f"Test address, {body.city}",
-             diet=body.diet, allergens=sorted({a.strip().lower() for a in body.allergens}),
+             diet=body.diet, allergens=canonical_allergens(body.allergens)[0] or sorted({a.strip().lower() for a in body.allergens}),
              budget=body.budget)
     db.add(u)
     db.commit()

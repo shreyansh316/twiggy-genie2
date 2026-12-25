@@ -567,7 +567,7 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description="Run Twiggy Genie end-to-end evals.")
     parser.add_argument("--only", nargs="+", type=int, help="Run only these intent IDs")
     parser.add_argument("--limit", type=int, default=None, help="Run at most N intents (in id order)")
-    parser.add_argument("--force", action="store_true", help="Re-run intents already in results.json")
+    parser.add_argument("--force", action="store_true", help="Re-run the selected intents even if cached (other cached results are kept)")
     parser.add_argument("--verbose", action="store_true", help="Print per-intent tool calls and server-side cart/orders")
     args = parser.parse_args()
 
@@ -579,7 +579,8 @@ async def main() -> int:
         intents = intents[: args.limit]
 
     existing: dict[int, dict[str, Any]] = {}
-    if RESULTS_PATH.exists() and not args.force:
+    # --force re-runs the selected intents but keeps every other cached result.
+    if RESULTS_PATH.exists():
         try:
             loaded = json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
             for rec in loaded:
@@ -595,7 +596,17 @@ async def main() -> int:
             if iid in existing and not args.force:
                 print(f"SKIP: Intent {iid} (cached in results.json)")
                 continue
-            rec = await run_intent(client, intent, rest_by_id, dish_by_id)
+            started = time.monotonic()
+            try:
+                rec = await run_intent(client, intent, rest_by_id, dish_by_id)
+            except (httpx.HTTPError, asyncio.TimeoutError) as exc:
+                # One slow or dropped turn is a failed intent, not a reason to stop the whole run.
+                rec = {
+                    "id": iid, "outcome": "FAIL", "heuristic": False,
+                    "reasons": [f"request failed: {type(exc).__name__}"], "violations": [],
+                    "tool_counts": 0, "turns": 0, "latency_s": round(time.monotonic() - started, 3),
+                    "usage": {}, "final_text": "",
+                }
             debug_info = rec.pop("_debug", None)
             existing[iid] = rec
             tag = " [heuristic]" if rec["heuristic"] else ""

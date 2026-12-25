@@ -13,9 +13,10 @@ def auth(**profile):
     return {"Authorization": f"Bearer {t}"}
 
 
-def find_dish(pred, is_open=True, exclude_rest=None):
+def find_dish(pred, is_open=True, exclude_rest=None, city="Bengaluru"):
     with SessionLocal() as db:
-        ids = {r.id for r in db.query(Restaurant).filter_by(is_open=is_open)}
+        q = db.query(Restaurant).filter_by(is_open=is_open)
+        ids = {r.id for r in (q.filter_by(city=city) if city else q)}
         for d in db.query(Dish).filter(Dish.restaurant_id.in_(ids)).order_by(Dish.id):
             if pred(d) and d.restaurant_id != exclude_rest:
                 return d
@@ -58,7 +59,7 @@ def test_jain_rules():
 
 
 def test_closed_restaurant_rejected():
-    d = find_dish(lambda d: d.veg_type == "veg" and not d.allergens, is_open=False)
+    d = find_dish(lambda d: d.veg_type == "veg" and not d.allergens, is_open=False, city=None)
     r = add(auth(), d.id)
     assert r.status_code == 409 and r.json()["error"] == "restaurant_closed"
 

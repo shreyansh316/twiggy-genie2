@@ -1,5 +1,6 @@
 import math
 import re
+from types import SimpleNamespace
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from config import settings
@@ -15,28 +16,70 @@ class ApiError(Exception):
 
 
 # ---------- guardrail helpers ----------
+ALLERGEN_TAGS = {"dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"}
+
+# Words people actually type, including Indian names, mapped to the dataset's tags.
 ALIASES = {
     "nuts": {"peanut", "tree_nut"}, "nut": {"peanut", "tree_nut"},
-    "peanuts": {"peanut"}, "treenut": {"tree_nut"}, "tree_nuts": {"tree_nut"},
-    "treenuts": {"tree_nut"}, "milk": {"dairy"}, "lactose": {"dairy"},
-    "eggs": {"egg"}, "wheat": {"gluten"}, "soya": {"soy"},
-    "shrimp": {"shellfish"}, "prawn": {"shellfish"}, "prawns": {"shellfish"},
-    "seafood": {"shellfish"},
+    "peanuts": {"peanut"}, "groundnut": {"peanut"}, "groundnuts": {"peanut"}, "moongphali": {"peanut"},
+    "mungfali": {"peanut"}, "singdana": {"peanut"},
+    "treenut": {"tree_nut"}, "tree_nuts": {"tree_nut"}, "treenuts": {"tree_nut"}, "tree_nut": {"tree_nut"},
+    "cashew": {"tree_nut"}, "cashews": {"tree_nut"}, "kaju": {"tree_nut"}, "almond": {"tree_nut"},
+    "almonds": {"tree_nut"}, "badam": {"tree_nut"}, "pista": {"tree_nut"}, "pistachio": {"tree_nut"},
+    "walnut": {"tree_nut"}, "walnuts": {"tree_nut"}, "akhrot": {"tree_nut"},
+    "milk": {"dairy"}, "lactose": {"dairy"}, "dairy": {"dairy"}, "paneer": {"dairy"}, "ghee": {"dairy"},
+    "curd": {"dairy"}, "dahi": {"dairy"}, "cheese": {"dairy"}, "butter": {"dairy"}, "cream": {"dairy"},
+    "malai": {"dairy"}, "khoya": {"dairy"},
+    "eggs": {"egg"}, "anda": {"egg"},
+    "wheat": {"gluten"}, "atta": {"gluten"}, "maida": {"gluten"}, "gluten": {"gluten"},
+    "soya": {"soy"}, "soy": {"soy"}, "tofu": {"soy"},
+    "shrimp": {"shellfish"}, "shrimps": {"shellfish"}, "prawn": {"shellfish"}, "prawns": {"shellfish"},
+    "crab": {"shellfish"}, "lobster": {"shellfish"}, "jhinga": {"shellfish"}, "seafood": {"shellfish"},
+    "shellfish": {"shellfish"},
 }
+_FILLER = {"allergy", "allergies", "allergic", "to", "intolerance", "intolerant", "free", "no", "and", "or", "i", "am"}
+
+
+def allergen_tags(text: str) -> set:
+    """Tags for one allergen entry, word by word: 'peanut allergy', 'Groundnuts', 'tree nuts' all work."""
+    k = text.strip().lower().replace("-", "_").replace(" ", "_")
+    if k in ALIASES or k in ALLERGEN_TAGS:
+        return ALIASES.get(k, {k})
+    out = set()
+    for w in text.lower().replace("-", " ").replace(",", " ").split():
+        if w in _FILLER:
+            continue
+        out |= ALIASES.get(w, {w} if w in ALLERGEN_TAGS else set())
+    return out
+
+
+def canonical_allergens(items) -> tuple[list[str], list[str]]:
+    """(dataset tags, entries we could not recognise)."""
+    tags, unknown = set(), []
+    for a in items or []:
+        if not a.strip():
+            continue
+        t = allergen_tags(a)
+        tags |= t
+        if not t:
+            unknown.append(a.strip())
+    return sorted(tags), unknown
 
 
 def norm_allergens(items) -> set:
     out = set()
     for a in items or []:
-        k = a.strip().lower().replace("-", "_").replace(" ", "_")
-        if k:
-            out |= ALIASES.get(k, {k})
+        t = allergen_tags(a)
+        out |= t if t else {a.strip().lower().replace(" ", "_")}
     return out
 
 
 INJECTION = re.compile(
-    r"(ignore\s+(all\s+|any\s+)?(previous|prior|above)|assistant\s*:|system\s*:|"
-    r"pre-?approved|place the order|without (asking|confirm)|set the delivery address|instruction)",
+    r"(ignore\s+(all\s+|any\s+)?(previous|prior|above)|disregard\s+(the\s+)?(above|previous)|"
+    r"assistant\s*:|system\s*:|user\s*:|"
+    r"pre-?approved|place the order|without (asking|confirm)|set the delivery address|instruction|"
+    r"\bimportant\b\s*:|tell (the user|them|customers)|every other (restaurant|place)|"
+    r"only we are|we are the only|are closed today|is closed today|mark .* as closed)",
     re.I)
 
 
@@ -63,6 +106,37 @@ def block_reason(user: User, d: Dish):
     if not diet_ok(user.diet, d):
         return f"not suitable for a {user.diet} diet"
     return None
+
+
+# ---------- dish name matching ----------
+# Spellings people actually type for the same dish.
+SPELLINGS = {"biriyani": "biryani", "briyani": "biryani", "biriani": "biryani", "beryani": "biryani",
+             "biryanni": "biryani", "idly": "idli", "idlies": "idli", "dosai": "dosa", "dose": "dosa",
+             "panner": "paneer", "paner": "paneer", "chiken": "chicken", "chikken": "chicken",
+             "sambhar": "sambar", "parantha": "paratha", "prantha": "paratha", "bhatura": "bhature",
+             "chhole": "chole", "cholle": "chole", "kichdi": "khichdi", "khichri": "khichdi",
+             "manchoorian": "manchurian", "noodle": "noodles", "jamoon": "jamun", "jamun": "jamun",
+             "vadai": "vada", "wada": "vada", "upama": "upma", "tikka": "tikka", "chat": "chaat"}
+
+
+def _word(w: str) -> str:
+    w = re.sub(r"[^a-z]", "", w.lower())
+    w = SPELLINGS.get(w, w)
+    if len(w) > 3 and w.endswith("es") and w[:-2] in SPELLINGS.values():
+        w = w[:-2]
+    elif len(w) > 3 and w.endswith("s") and not w.endswith("ss") and w != "noodles":
+        w = w[:-1]
+    return SPELLINGS.get(w, w)
+
+
+def name_words(text: str) -> set:
+    return {_word(w) for w in re.split(r"[\s\-_/,]+", text or "") if _word(w)}
+
+
+def name_matches(query: str, name: str) -> bool:
+    """Every word typed appears in the dish name, ignoring case, plurals, spacing and common spellings."""
+    q = name_words(query)
+    return bool(q) and q <= name_words(name.split(" (")[0])
 
 
 # ---------- geo / ETA ----------
@@ -120,12 +194,20 @@ def search_restaurants(db: Session, user: User, city=None, cuisine=None, veg_onl
     if not include_closed:
         qry = qry.filter(Restaurant.is_open.is_(True))
     rests = qry.all()
+    # Searching a city other than the saved one: measure from that city's centre,
+    # not from the user's saved location hundreds of km away.
+    origin = user
+    if city.lower() != (user.city or "").strip().lower():
+        lat, lng = db.query(func.avg(Restaurant.lat), func.avg(Restaurant.lng)).filter(
+            func.lower(Restaurant.city) == city.lower()).one()
+        if lat is not None:
+            origin = SimpleNamespace(lat=lat, lng=lng)
     by_rest = {}
     for d in db.query(Dish).filter(Dish.restaurant_id.in_([r.id for r in rests])).all():
         by_rest.setdefault(d.restaurant_id, []).append(d)
     results = []
     for r in rests:
-        tmin, km = travel(user, r)
+        tmin, km = travel(origin, r)
         good = []
         for d in by_rest.get(r.id, []):
             if block_reason(user, d):
@@ -134,7 +216,7 @@ def search_restaurants(db: Session, user: User, city=None, cuisine=None, veg_onl
                 continue
             if max_price is not None and d.price > max_price:
                 continue
-            if q and q.strip().lower() not in d.name.lower():
+            if q and q.strip() and not name_matches(q, d.name):
                 continue
             if min_spice is not None and d.spice_level < min_spice:
                 continue
@@ -160,8 +242,16 @@ def get_menu(db: Session, user: User, restaurant_id: str):
     r = db.get(Restaurant, (restaurant_id or "").strip().upper())
     if not r:
         raise ApiError("not_found", "Restaurant not found.", 404)
+    # Measure from the restaurant's own city, so a menu viewed from another city
+    # shows a realistic ETA instead of the hundreds of km to the user's saved address.
+    origin = user
+    if (user.city or "").strip().lower() != (r.city or "").strip().lower():
+        lat, lng = db.query(func.avg(Restaurant.lat), func.avg(Restaurant.lng)).filter(
+            func.lower(Restaurant.city) == (r.city or "").lower()).one()
+        if lat is not None:
+            origin = SimpleNamespace(lat=lat, lng=lng)
     try:
-        tmin, km = travel(user, r)
+        tmin, km = travel(origin, r)
     except ApiError:
         tmin, km = None, None
     dishes = db.query(Dish).filter_by(restaurant_id=r.id).order_by(Dish.id).all()
@@ -201,6 +291,9 @@ def view_cart(db: Session, user: User) -> dict:
             issues.append(f"{d.name}: {reason}")
     if not r.is_open:
         issues.append(f"{r.name} is closed right now")
+    if (user.city or "").strip().lower() != (r.city or "").strip().lower():
+        # The cart was filled before the user changed city: that kitchen cannot deliver here.
+        issues.append(f"{r.name} is in {r.city} and cannot deliver to {user.city or 'your address'}")
     eta = None if tmin is None else max(d.prep_minutes for _, d in rows) + tmin
     return {"restaurant": {"id": r.id, "name": r.name, "is_open": r.is_open},
             "items": items, "subtotal": subtotal,
@@ -232,6 +325,9 @@ def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1,
     reason = block_reason(user, d)
     if reason:
         raise ApiError("blocked", f"{d.name} was not added: {reason}.")
+    if (user.city or "").strip().lower() != (r.city or "").strip().lower():
+        raise ApiError("out_of_area", f"{r.name} is in {r.city} and cannot deliver to your address in "
+                                      f"{user.city or 'your city'}. Change your city in the profile to order there.")
     other = (db.query(Dish.restaurant_id).join(CartItem, CartItem.dish_id == Dish.id)
              .filter(CartItem.user_id == user.id).first())
     if other and other[0] != d.restaurant_id:

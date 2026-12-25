@@ -62,7 +62,8 @@ def test_place_order_needs_a_yes_in_a_later_message():
     uid, tok = new_user()
     d = find_dish(lambda d: d.veg_type == "veg" and not d.allergens and d.price <= 400)
     evs = say(uid, None, "order something",
-              fake(call("add_to_cart", dish_id=d.id, quantity=1), call("preview_order"), place(),
+              fake(call("get_menu", restaurant_id=d.restaurant_id), call("add_to_cart", dish_id=d.id, quantity=1),
+                   call("preview_order"), place(),
                    [("text", "Place it?")]))
     cid = evs[0]["id"]
     blocked = results(evs, "place_order")[0]
@@ -80,7 +81,8 @@ def test_high_value_needs_two_separate_yes():
     uid, tok = new_user(budget=100000)
     d = find_dish(lambda d: d.veg_type == "veg" and not d.allergens and d.price > 120)
     evs = say(uid, None, "lots of food",
-              fake(call("add_to_cart", dish_id=d.id, quantity=20), call("preview_order"),
+              fake(call("get_menu", restaurant_id=d.restaurant_id), call("add_to_cart", dish_id=d.id, quantity=20),
+                   call("preview_order"),
                    [("text", "High total, confirm?")]))
     cid = evs[0]["id"]
     evs = say(uid, cid, "yes", fake(place(True), [("text", "Are you sure? It is above 2000.")]))
@@ -117,3 +119,51 @@ def test_conversations_are_private():
     b, _ = new_user()
     cid = say(a, None, "hi", fake([("text", "hello")]))[0]["id"]
     assert say(b, cid, "hi", fake([("text", "hello")]))[0]["id"] != cid
+
+
+def test_agent_cannot_order_a_dish_it_never_saw():
+    uid, tok = new_user()
+    d = find_dish(lambda d: d.veg_type == "veg" and not d.allergens and d.price <= 400)
+    evs = say(uid, None, "get me something", fake(call("add_to_cart", dish_id=d.id, quantity=1), [("text", "x")]))
+    r = results(evs, "add_to_cart")[0]
+    assert not r["ok"] and r["result"]["error"] == "unknown_dish"
+
+
+def test_search_for_a_dish_the_city_lacks_explains_instead_of_crashing():
+    """Regression: an empty dish search used to retry-and-explain itself until RecursionError."""
+    from agent import run_tool
+    uid, _ = new_user(city="Pune", diet="veg")
+    ok, out = asyncio.run(run_tool(uid, "search_restaurants", {"city": "Pune", "query": "Paneer Biryani"}))
+    assert ok and out["results"] == []
+    assert "No Paneer Biryani in Pune" in out["note"]
+    assert "Veg Dum Biryani" not in out["note"]          # never suggest a dish Pune doesn't sell
+
+
+def test_profile_allergens_understand_common_and_indian_names():
+    from test_guardrails import client as c
+    _, t = new_user()
+    h = {"Authorization": f"Bearer {t}"}
+    r = c.put("/api/me", headers=h, json={"allergens": ["groundnut", "peanut allergy", "Kaju", "milk"]})
+    assert r.status_code == 200 and r.json()["allergens"] == ["dairy", "peanut", "tree_nut"]
+    assert c.put("/api/me", headers=h, json={"allergens": ["pollen"]}).status_code == 422
+    assert c.put("/api/me", headers=h, json={"city": "Atlantis"}).status_code == 422
+    assert c.put("/api/me", headers=h, json={"city": "pune"}).json()["city"] == "Pune"
+
+
+def test_a_typed_bill_becomes_a_real_preview():
+    """Regression: the model wrote the bill as text without preview_order, so a later 'yes' could never place it."""
+    uid, tok = new_user()
+    d = find_dish(lambda d: d.veg_type == "veg" and not d.allergens and d.price <= 400)
+    evs = say(uid, None, "lunch please",
+              fake(call("get_menu", restaurant_id=d.restaurant_id), call("add_to_cart", dish_id=d.id, quantity=1),
+                   [("text", f"{d.name}, Rs {d.price}. Would you like to place this order?")]))
+    pv = results(evs, "preview_order")
+    assert pv and pv[0]["ok"] and pv[0]["result"]["confirmation_id"]
+    evs = say(uid, evs[0]["id"], "yes", fake(place(), [("text", "Placed!")]))
+    assert results(evs, "place_order")[0]["ok"] and len(orders_of(tok)) == 1
+
+
+def test_no_auto_preview_when_nothing_was_ordered():
+    uid, _ = new_user()
+    evs = say(uid, None, "hi", fake([("text", "Hi! What would you like to eat?")]))
+    assert not results(evs, "preview_order")

@@ -18,6 +18,8 @@ class ChatIn(BaseModel):
 @router.post("/chat")
 async def chat(body: ChatIn, user: User = Depends(current_user)):
     uid = user.id
+    if not body.message.strip():
+        raise HTTPException(422, "Type a message first.")
 
     async def stream():
         async for ev in converse(uid, body.conversation_id, body.message.strip()):
